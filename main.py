@@ -1,76 +1,36 @@
+from flask import Flask, render_template, request, redirect
 import sqlite3
 
-# Conectar ao banco de dados (ou criar, se não existir)
-conn = sqlite3.connect('estoque.db')
-cursor = conn.cursor()
+app = Flask(__name__)
 
-# Criar a tabela de produtos (se não existir)
-cursor.execute('''
-CREATE TABLE IF NOT EXISTS produtos (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT NOT NULL,
-    descricao TEXT,
-    quantidade INTEGER NOT NULL
-)
-''')
-conn.commit()
+def get_db():
+    conn = sqlite3.connect('estoque.db')
+    conn.row_factory = sqlite3.Row
+    return conn
 
-# Funções do sistema
+@app.route('/')
+def index():
+    conn = get_db()
+    produtos = conn.execute("SELECT * FROM produtos").fetchall()
+    conn.close()
+    return render_template('index.html', produtos=produtos)
 
-def cadastrar_produto():
-    nome = input("Nome do produto: ")
-    descricao = input("Descrição: ")
-    quantidade = int(input("Quantidade: "))
-    cursor.execute("INSERT INTO produtos (nome, descricao, quantidade) VALUES (?, ?, ?)", 
-                   (nome, descricao, quantidade))
+@app.route('/adicionar', methods=['POST'])
+def adicionar():
+    conn = get_db()
+    conn.execute("INSERT INTO produtos (nome, descricao, quantidade) VALUES (?, ?, ?)",
+                 (request.form['nome'], request.form['descricao'], request.form['quantidade']))
     conn.commit()
-    print("Produto cadastrado com sucesso!")
+    conn.close()
+    return redirect('/')
 
-def consultar_produtos():
-    cursor.execute("SELECT * FROM produtos")
-    produtos = cursor.fetchall()
-    print("\n=== Produtos Cadastrados ===")
-    for p in produtos:
-        print(f"ID: {p[0]}, Nome: {p[1]}, Descrição: {p[2]}, Quantidade: {p[3]}")
-    print("============================\n")
-
-def atualizar_quantidade():
-    id_produto = int(input("ID do produto que deseja atualizar: "))
-    nova_quantidade = int(input("Nova quantidade: "))
-    cursor.execute("UPDATE produtos SET quantidade = ? WHERE id = ?", (nova_quantidade, id_produto))
+@app.route('/remover/<int:id>')
+def remover(id):
+    conn = get_db()
+    conn.execute("DELETE FROM produtos WHERE id = ?", (id,))
     conn.commit()
-    print("Quantidade atualizada com sucesso!")
+    conn.close()
+    return redirect('/')
 
-def remover_produto():
-    id_produto = int(input("ID do produto que deseja remover: "))
-    cursor.execute("DELETE FROM produtos WHERE id = ?", (id_produto,))
-    conn.commit()
-    print("Produto removido com sucesso!")
-
-# Menu principal
-while True:
-    print("=== Gerenciamento de Estoque ===")
-    print("1 - Cadastrar Produto")
-    print("2 - Consultar Produtos")
-    print("3 - Atualizar Quantidade")
-    print("4 - Remover Produto")
-    print("0 - Sair")
-    
-    opcao = input("Escolha uma opção: ")
-
-    if opcao == '1':
-        cadastrar_produto()
-    elif opcao == '2':
-        consultar_produtos()
-    elif opcao == '3':
-        atualizar_quantidade()
-    elif opcao == '4':
-        remover_produto()
-    elif opcao == '0':
-        print("Saindo...")
-        conn.close()
-        break
-    else:
-        print("Opção inválida!")
-        # Fechar a conexão com o banco de dados
-        conn.close()
+if __name__ == '__main__':
+    app.run(debug=True)
