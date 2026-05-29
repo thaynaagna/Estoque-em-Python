@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><title>Estoque</title></head>
+<body>
+  <h1>Gerenciamento de Estoque</h1>
+
+  <!-- Formulário para adicionar -->
+  <form action="/adicionar" method="POST">
+    <input name="nome" placeholder="Nome" required>
+    <input name="descricao" placeholder="Descrição">
+    <input name="quantidade" type="number" placeholder="Quantidade" required>
+    <button type="submit">Adicionar</button>
+  </form>
+
+  <!-- Tabela de produtos -->
+  <table>
+    <tr><th>ID</th><th>Nome</th><th>Descrição</th><th>Quantidade</th><th>Ação</th></tr>
+    {% for p in produtos %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td>{{ p.nome }}</td>
+      <td>{{ p.descricao }}</td>
+      <td>{{ p.quantidade }}</td>
+      <td><a href="/remover/{{ p.id }}">Remover</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
